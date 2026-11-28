@@ -2,6 +2,10 @@ import os
 
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
+# Set APP_ENV=production on the server (render.yaml does this). It turns on
+# secure cookies and refuses to start with the default SECRET_KEY.
+IS_PRODUCTION = os.environ.get("APP_ENV") == "production"
+
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
@@ -21,3 +25,12 @@ class Config:
     LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "")
     LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
     SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_HTTPONLY = True
+    # Only send the session cookie over HTTPS in production (localhost is plain http).
+    SESSION_COOKIE_SECURE = IS_PRODUCTION
+    IS_PRODUCTION = IS_PRODUCTION
+    # The built React app (`npm run build`). If it exists, Flask serves it too,
+    # so the site and the API share one origin in production.
+    FRONTEND_DIST = os.environ.get(
+        "FRONTEND_DIST", os.path.join(BASE_DIR, "..", "frontend", "dist")
+    )

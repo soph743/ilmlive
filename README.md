@@ -75,6 +75,24 @@ How it works: each circle is a LiveKit room (`circle-<slug>`). Flask's `POST /ap
 
 To test, sign in as a streamer in one browser and as a viewer in another (or a private window) and open the same circle.
 
+### deployment (Render)
+
+The whole app runs as **one Render web service**: the build installs the Python
+packages and builds the React app, then gunicorn runs Flask, which serves the
+API under `/api/...` and the built frontend (`frontend/dist`) for everything
+else. Because the site and API share one origin, the session cookie works with
+no CORS setup. The config lives in `render.yaml`.
+
+1. Push the branch to GitHub. `render.yaml` deploys the `ilmlive-alpha` branch; change `branch:` to deploy another.
+2. In the [Render dashboard](https://dashboard.render.com): **New > Blueprint**, pick the repo. Render reads `render.yaml` and asks for the secret values: `FIREBASE_API_KEY`, `STREAMER_INVITE_CODES`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. `SECRET_KEY` is generated automatically.
+3. Open the new **ilmlive** service > **Environment > Secret Files** and add a file named `firebase-service-account.json` containing the service account JSON. Render mounts it at `/etc/secrets/firebase-service-account.json`, which is what `FIREBASE_CREDENTIALS` points to. Redeploy if the first deploy failed without it.
+4. In the Firebase console: **Authentication > Settings > Authorized domains**, add `<your-service>.onrender.com`.
+
+Notes:
+- `APP_ENV=production` turns on secure (HTTPS-only) cookies and makes the app refuse to start with the default `SECRET_KEY`.
+- On the free plan the service sleeps after ~15 minutes without traffic; the next visit takes 30-60 s to wake it.
+- To try the production setup locally: `cd frontend && npm run build`, then `cd ../backend && gunicorn run:app` and open http://localhost:8000. (Leave `APP_ENV` unset locally, since secure cookies need https.)
+
 ### project structure
 
 ```
@@ -90,6 +108,8 @@ backend/
         ├── __init__.py # registers blueprints
         ├── auth.py     # /api/auth/... (signup, login, logout, me, credentials)
         └── api.py      # other JSON API routes (/api/health)
+
+render.yaml             # Render deployment (one web service)
 
 frontend/               # React + Vite (see frontend/README.md)
 ├── index.html
