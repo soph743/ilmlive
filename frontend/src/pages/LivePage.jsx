@@ -10,14 +10,37 @@ import { describe } from '../lib/schedule.js'
 import { findBroadcaster, useLiveRoom } from '../hooks/useLiveRoom.js'
 import { CHAT_TOPIC, readChat, sendChat, starterMessages } from '../services/chat.js'
 import { getNote, saveNote } from '../services/liveRoom.js'
-import { getStreamBySlug } from '../services/streams.js'
+import { endStream, fetchCreatedStream, getCreatedStreams, getStreamBySlug } from '../services/streams.js'
 import { Link } from '../router.jsx'
 
 const MAX_MESSAGES = 300
 const byName = (a, b) => (a.name || '').localeCompare(b.name || '')
 
 export function LivePage({ slug }) {
-  const stream = getStreamBySlug(slug)
+  const demo = getStreamBySlug(slug)
+  // Streams started from "Go live" live on the server; 'loading' until we know.
+  const [created, setCreated] = useState(() =>
+    demo ? null : (getCreatedStreams().find((stream) => stream.slug === slug) ?? 'loading'),
+  )
+
+  useEffect(() => {
+    if (demo) return
+    let cancelled = false
+    const load = () =>
+      fetchCreatedStream(slug)
+        .then((stream) => !cancelled && setCreated(stream))
+        .catch(() => !cancelled && setCreated((current) => (current === 'loading' ? null : current)))
+    load()
+    // Pick up the host ending the stream.
+    const timer = setInterval(load, 20_000)
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [demo, slug])
+
+  const stream = demo ?? created
+  if (stream === 'loading') return <div className="page" />
   if (!stream) {
     return (
       <div className="page">
@@ -27,10 +50,10 @@ export function LivePage({ slug }) {
       </div>
     )
   }
-  return <LiveRoom key={stream.slug} stream={stream} />
+  return <LiveRoom key={stream.slug} stream={stream} onUpdate={setCreated} />
 }
 
-function LiveRoom({ stream: rawStream }) {
+function LiveRoom({ stream: rawStream, onUpdate }) {
   const user = useUser()
   const now = useNow(15_000)
   const stream = describe(rawStream, now)
@@ -46,6 +69,32 @@ function LiveRoom({ stream: rawStream }) {
   const [messages, setMessages] = useState(() => starterMessages(stream.id))
   const [recipientId, setRecipientId] = useState('')
   const [sending, setSending] = useState(false)
+
+  // The host of a "Go live" stream can end it (takes it off "Live now").
+  const isHost = rawStream.teacherId === user.id
+  const canEnd = Boolean(rawStream.isCreated && isLive && isHost)
+  // A "Go live" stream is broadcast only by its host, and only until it's ended.
+  const canBroadcast = amStreamer && (!rawStream.isCreated || canEnd)
+  const [ending, setEnding] = useState(false)
+  const [endError, setEndError] = useState('')
+  const handleEnd = async () => {
+    if (!window.confirm('Finish this stream? It stops your broadcast and will no longer be shown as live.')) return
+    setEnding(true)
+    setEndError('')
+    try {
+      onUpdate(await endStream(rawStream.slug))
+      // Stop broadcasting too, so viewers aren't left watching a stream marked as ended.
+      if (connected) {
+        const me = room.localParticipant
+        const tracks = [...me.trackPublications.values()].map((publication) => publication.track).filter(Boolean)
+        await Promise.all(tracks.map((track) => me.unpublishTrack(track, true)))
+      }
+    } catch (err) {
+      setEndError(err.message)
+    } finally {
+      setEnding(false)
+    }
+  }
 
   const [savedNote, setSavedNote] = useState(() => getNote(user.id, stream.id))
   const [note, setNote] = useState(savedNote)
@@ -132,7 +181,7 @@ function LiveRoom({ stream: rawStream }) {
         <div className="room__video-wrap">
           <LivePlayer
             live={live}
-            canStream={amStreamer}
+            canStream={canBroadcast}
             badge={isLive ? 'Scheduled now' : stream.whenLabel}
           />
         </div>
@@ -150,9 +199,24 @@ function LiveRoom({ stream: rawStream }) {
           <div className="room__host">
             <span className="avatar avatar--gold">{initialsOf(stream.hostName)}</span>
             <strong>{stream.hostName}</strong>
-            <FollowButton teacherId={stream.teacherId} tone="dark" />
+            {isHost ? (
+              canEnd && (
+                <button
+                  type="button"
+                  className="btn btn--outline room__finish"
+                  onClick={handleEnd}
+                  disabled={ending}
+                  title="Stop broadcasting and take this stream out of “Live now”"
+                >
+                  {ending ? 'Finishing…' : 'Finish & go offline'}
+                </button>
+              )
+            ) : (
+              <FollowButton teacherId={stream.teacherId} tone="dark" />
+            )}
           </div>
-          <p className="room__summary">{stream.summary}</p>
+          {endError && <p className="room__error">{endError}</p>}
+          {stream.summary && <p className="room__summary">{stream.summary}</p>}
         </div>
       </section>
 

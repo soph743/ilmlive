@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { Icon } from '../components/Icons.jsx'
 import { StreamCard } from '../components/StreamCard.jsx'
 import { useNow } from '../hooks/useNow.js'
+import { useStreams } from '../hooks/useStreams.js'
 import { buildDiscoverGroups } from '../lib/feed.js'
-import { listStreams } from '../services/streams.js'
 
 const SECTIONS = [
   {
@@ -28,7 +28,8 @@ const SECTIONS = [
 
 export function DiscoverPage() {
   const now = useNow(15_000)
-  const groups = useMemo(() => buildDiscoverGroups(listStreams(), now), [now])
+  const streams = useStreams()
+  const groups = useMemo(() => buildDiscoverGroups(streams, now), [streams, now])
   const [query, setQuery] = useState('')
   const [activeTag, setActiveTag] = useState('All')
 

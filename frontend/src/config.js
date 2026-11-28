@@ -6,6 +6,7 @@ export const CATEGORIES = [
   { value: 'fiqh', label: 'Fiqh' },
   { value: 'history', label: 'History' },
   { value: 'spirituality', label: 'Spirituality' },
+  { value: 'aqidah', label: 'Aqidah' },
 ]
 
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]))

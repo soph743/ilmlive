@@ -4,6 +4,7 @@ import { AuthProvider, useUser } from './hooks/useAuth.jsx'
 import { AccountPage } from './pages/AccountPage.jsx'
 import { AuthPage } from './pages/AuthPage.jsx'
 import { DiscoverPage } from './pages/DiscoverPage.jsx'
+import { GoLivePage } from './pages/GoLivePage.jsx'
 import { HomePage } from './pages/HomePage.jsx'
 import { LivePage } from './pages/LivePage.jsx'
 import { Link, matchRoute, useHashPath } from './router.jsx'
@@ -33,6 +34,7 @@ function Routes() {
   const live = matchRoute('/live/:slug', path)
   if (matchRoute('/', path) || matchRoute('/home', path)) page = <HomePage />
   else if (matchRoute('/discover', path)) page = <DiscoverPage />
+  else if (matchRoute('/go-live', path)) page = <GoLivePage />
   else if (matchRoute('/account', path)) page = <AccountPage />
   else if (live) page = <LivePage key={live.slug} slug={live.slug} />
   else

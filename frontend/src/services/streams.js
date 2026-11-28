@@ -1,4 +1,5 @@
-// DEMO DATA for teachers and circles ("streams").
+// DEMO DATA for teachers and circles ("streams"), plus the streams teachers
+// start themselves from the "Go live" page (bottom of this file).
 //
 // When you have a real backend, replace listStreams() / getStreamBySlug() with
 // calls to it (for example fetch('/api/streams')) and keep returning objects with
@@ -9,6 +10,8 @@
 // hour, no matter when you open it. Reloading resets the clock.
 
 import { CATEGORY_LABELS } from '../config.js'
+import { notifyChange } from '../lib/storage.js'
+import { api } from './api.js'
 
 export const TEACHERS = [
   { id: 't-yusuf', name: 'Ustadh Yusuf Rahman' },
@@ -187,12 +190,78 @@ const STREAMS = DEFINITIONS.map((definition) => {
   }
 })
 
+/** The demo streams only. Use hooks/useStreams.js to also get teacher-created ones. */
 export function listStreams() {
   return STREAMS
 }
 
+/** A demo stream, or null. Teacher-created streams come from fetchCreatedStream(). */
 export function getStreamBySlug(slug) {
   return STREAMS.find((stream) => stream.slug === slug) ?? null
+}
+
+/* ---------- streams teachers start from "Go live" (stored by Flask: /api/streams) ----------
+ *
+ * They have the same fields as the demo streams, plus `endedAt` (null while live).
+ * They stay live until the teacher ends them; durationMinutes is only an estimate
+ * shown on the card (see lib/schedule.js).
+ */
+
+let created = []
+
+function normalize(stream) {
+  return {
+    ...stream,
+    categoryLabel: CATEGORY_LABELS[stream.category] ?? stream.category,
+    featured: false,
+    isCreated: true,
+  }
+}
+
+function remember(stream) {
+  const next = normalize(stream)
+  created = [...created.filter((item) => item.slug !== next.slug), next]
+  notifyChange()
+  return next
+}
+
+/** Created streams from the last fetch (sync). */
+export function getCreatedStreams() {
+  return created
+}
+
+export async function fetchCreatedStreams() {
+  const { streams } = await api('GET', '/streams')
+  created = streams.map(normalize)
+  notifyChange()
+  return created
+}
+
+export async function fetchCreatedStream(slug) {
+  const { stream } = await api('GET', `/streams/${encodeURIComponent(slug)}`)
+  return remember(stream)
+}
+
+/** Go live now. `title` may be blank: it then defaults to the local date and time. */
+export async function createStream({ title, category, tags, durationMinutes }) {
+  const { stream } = await api('POST', '/streams', {
+    title: title.trim() || defaultStreamTitle(),
+    category,
+    tags,
+    durationMinutes,
+  })
+  return remember(stream)
+}
+
+export async function endStream(slug) {
+  const { stream } = await api('POST', `/streams/${encodeURIComponent(slug)}/end`)
+  return remember(stream)
+}
+
+/** "MM-DD-YYYY HH:MM" in the viewer's local time. */
+export function defaultStreamTitle(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 export function getTeacher(id) {

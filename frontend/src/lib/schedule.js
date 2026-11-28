@@ -13,8 +13,15 @@ const MINUTE = 60_000
  *   hour  - starts in more than 30 and up to 60 minutes
  *   later - starts more than an hour from now
  *   past  - finished (a recording)
+ *
+ * Streams a teacher started from "Go live" carry `endedAt`: they stay live until
+ * the teacher ends them (endedAt set), however long that takes. Their
+ * durationMinutes is only an estimate for display.
  */
 export function bucketFor(stream, now = Date.now()) {
+  // Started from "Go live" (they start immediately, so ignore small clock differences).
+  if (stream.endedAt === null) return 'live'
+  if (stream.endedAt) return 'past'
   const minutesUntilStart = (stream.startTime - now) / MINUTE
   if (minutesUntilStart > 60) return 'later'
   if (minutesUntilStart > 30) return 'hour'

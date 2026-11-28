@@ -28,6 +28,8 @@ class Config:
     LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")
     LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "")
     LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
+    # JSON file holding the streams teachers start from the "Go live" page.
+    STREAMS_FILE = os.environ.get("STREAMS_FILE", os.path.join(BASE_DIR, "data", "streams.json"))
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_HTTPONLY = True
     # Only send the session cookie over HTTPS in production (localhost is plain http).
