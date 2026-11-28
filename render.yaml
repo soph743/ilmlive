@@ -1,0 +1,37 @@
+# Render Blueprint: one web service runs Flask (gunicorn), which serves both
+# the JSON API (/api/...) and the built React app. See README > deployment.
+services:
+  - type: web
+    name: ilmlive
+    runtime: python
+    plan: free
+    branch: ilmlive-alpha
+    buildCommand: >-
+      pip install -r backend/requirements.txt &&
+      cd frontend && npm ci && npm run build
+    startCommand: gunicorn --chdir backend --workers 2 --bind 0.0.0.0:$PORT run:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: NODE_VERSION
+        value: "20"
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      # Upload the service account JSON as a Secret File named
+      # firebase-service-account.json (Render mounts it under /etc/secrets).
+      - key: FIREBASE_CREDENTIALS
+        value: /etc/secrets/firebase-service-account.json
+      # Values below are asked for when the Blueprint is first created.
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: STREAMER_INVITE_CODES
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
