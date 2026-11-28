@@ -57,6 +57,24 @@ Teachers, circles, chat, notes, and profile extras (bio, interests, follows…) 
 
 The app won't start until both values are set. Users show up under **Authentication > Users** in the console; each user's role (viewer/streamer) is stored as a custom claim.
 
+### livekit setup (live video)
+
+Live video uses [LiveKit](https://livekit.io) over WebRTC; the free Cloud tier is enough.
+
+1. Create a project at https://cloud.livekit.io.
+2. **Settings > Keys**: create an API key. Put the values in `backend/.env`:
+   ```
+   LIVEKIT_URL=wss://<your-project>.livekit.cloud
+   LIVEKIT_API_KEY=...
+   LIVEKIT_API_SECRET=...
+   ```
+   The secret is like a password: never commit it.
+3. `pip install -r requirements.txt` again (adds `livekit-api`), then restart Flask.
+
+How it works: each circle is a LiveKit room (`circle-<slug>`). Flask's `POST /api/live/<slug>/token` gives streamer accounts a token that can publish camera, mic and screen share, and gives viewers a watch-only token. On a circle page, streamers see **Start stream / Share screen / End stream**; viewers just watch. Leaving the page ends a broadcast. Browsers only allow camera access on `https://` or `localhost`.
+
+To test, sign in as a streamer in one browser and as a viewer in another (or a private window) and open the same circle.
+
 ### project structure
 
 ```

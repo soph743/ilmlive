@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FollowButton } from '../components/FollowButton.jsx'
+import { LivePlayer } from '../components/LivePlayer.jsx'
 import { Icon } from '../components/Icons.jsx'
 import { useUser } from '../hooks/useAuth.jsx'
 import { useNow } from '../hooks/useNow.js'
@@ -80,24 +81,11 @@ function LiveRoom({ stream: rawStream }) {
     <div className="room">
       <section className="room__stage">
         <div className="room__video-wrap">
-          {/* Blank block: the live video player goes here. */}
-          <div className="room__video" role="img" aria-label="Live video area">
-            <span className="room__video-dots" />
-            <div className="room__video-center">
-              <span className="room__play">
-                <Icon name="play" filled className="icon icon--lg" />
-              </span>
-              <p>Live video appears here</p>
-            </div>
-            <div className="room__video-top">
-              <span className={`badge ${isLive ? 'badge--live' : 'badge--ghost'}`}>
-                {isLive ? '● Live' : stream.whenLabel}
-              </span>
-              <span className="badge badge--ghost">
-                <Icon name="users" className="icon icon--xs" /> {stream.viewerCount} present
-              </span>
-            </div>
-          </div>
+          <LivePlayer
+            slug={stream.slug}
+            canStream={user.role === 'streamer'}
+            badge={isLive ? 'Scheduled now' : stream.whenLabel}
+          />
         </div>
 
         <div className="room__info">

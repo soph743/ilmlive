@@ -303,6 +303,15 @@ h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.03em; l
 .room__video-center p { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255, 255, 255, 0.4); }
 .room__play { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05); color: var(--gold); }
 .room__video-top { position: absolute; top: 1rem; left: 1rem; right: 1rem; display: flex; justify-content: space-between; align-items: center; }
+.room__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.room__media-corner { position: absolute; right: 1rem; bottom: 1rem; width: 22%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 12px; background: #000; }
+.is-mirrored { transform: scaleX(-1); }
+.room__unmute { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); }
+.room__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.room__controls-note { font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); }
+.room__error { margin-top: 0.75rem; font-size: 0.72rem; color: #f2b8c2; }
+.btn--live { background: #842d40; color: #fff; }
+.btn--live:hover:not(:disabled) { background: #9b3a4f; }
 .room__info { flex: 1; padding: clamp(1.25rem, 3vw, 2rem); border-top: 1px solid rgba(255, 255, 255, 0.1); background: #17352a; color: #fff; }
 .room__title { margin-top: 0.8rem; font-size: clamp(1.6rem, 3.2vw, 2.2rem); }
 .room__host { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.9rem; }

@@ -16,4 +16,8 @@ class Config:
         for code in os.environ.get("STREAMER_INVITE_CODES", "").split(",")
         if code.strip()
     }
+    # LiveKit (live video). Project settings at https://cloud.livekit.io > Settings > Keys.
+    LIVEKIT_URL = os.environ.get("LIVEKIT_URL", "")
+    LIVEKIT_API_KEY = os.environ.get("LIVEKIT_API_KEY", "")
+    LIVEKIT_API_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
     SESSION_COOKIE_SAMESITE = "Lax"
