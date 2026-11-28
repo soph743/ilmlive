@@ -20,6 +20,8 @@ const REFRESH_EVENTS = [
   RoomEvent.TrackUnsubscribed,
   RoomEvent.TrackMuted,
   RoomEvent.TrackUnmuted,
+  RoomEvent.TrackPublished,
+  RoomEvent.TrackUnpublished,
   RoomEvent.LocalTrackPublished,
   RoomEvent.LocalTrackUnpublished,
   RoomEvent.AudioPlaybackStatusChanged,
@@ -44,6 +46,8 @@ export function LivePlayer({ slug, canStream, badge }) {
   const [room, setRoom] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [endedBy, setEndedBy] = useState(null)
+  const lastBroadcasterName = useRef(null)
   const [, refresh] = useReducer((n) => n + 1, 0)
 
   // Join the circle's room for as long as the page is open.
@@ -76,6 +80,18 @@ export function LivePlayer({ slug, canStream, badge }) {
   const broadcaster = connected ? findBroadcaster(room) : null
   const isMine = Boolean(broadcaster && room && broadcaster === room.localParticipant)
   const someoneElseLive = Boolean(broadcaster && !isMine)
+  const broadcasterName = broadcaster ? broadcaster.name || 'The teacher' : null
+
+  // Remember who was live, so once they stop we can say "<name> has ended the stream."
+  useEffect(() => {
+    if (broadcasterName) {
+      lastBroadcasterName.current = broadcasterName
+      setEndedBy(null)
+    } else if (connected && lastBroadcasterName.current) {
+      setEndedBy(lastBroadcasterName.current)
+      lastBroadcasterName.current = null
+    }
+  }, [broadcasterName, connected])
 
   const screen = trackOf(broadcaster, Track.Source.ScreenShare)
   const camera = trackOf(broadcaster, Track.Source.Camera)
@@ -111,11 +127,15 @@ export function LivePlayer({ slug, canStream, badge }) {
       await me.setMicrophoneEnabled(true)
     })
 
+  // Unpublish (and stop) every local track. setCameraEnabled(false) /
+  // setMicrophoneEnabled(false) only *mute*: the tracks stay published, so
+  // viewers (and we) would still see an "audio only" broadcaster.
   const endStream = () =>
     run(async (me) => {
-      await me.setScreenShareEnabled(false)
-      await me.setCameraEnabled(false)
-      await me.setMicrophoneEnabled(false)
+      const tracks = [...me.trackPublications.values()]
+        .map((publication) => publication.track)
+        .filter(Boolean)
+      await Promise.all(tracks.map((track) => me.unpublishTrack(track, true)))
     })
 
   const toggleScreen = () =>
@@ -125,6 +145,7 @@ export function LivePlayer({ slug, canStream, badge }) {
 
   let message = 'Connecting to the live room…'
   if (error && !connected) message = error
+  else if (connected && !broadcaster && endedBy) message = `${endedBy} has ended the stream.`
   else if (connected && !broadcaster)
     message = canStream ? 'You’re not live yet. Press Start stream when you’re ready.' : 'Waiting for the teacher to go live…'
   else if (broadcaster && !mainVideo) message = `${broadcaster.name || 'The teacher'} is live (audio only)`
@@ -176,7 +197,7 @@ export function LivePlayer({ slug, canStream, badge }) {
                 {sharingScreen ? 'Stop sharing screen' : 'Share screen'}
               </button>
               <button type="button" className="btn btn--live" onClick={endStream} disabled={busy}>
-                End stream
+                {busy ? 'Ending…' : 'End stream'}
               </button>
             </>
           ) : (
