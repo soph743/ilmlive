@@ -1,6 +1,6 @@
 ### ilm live
 
-ilm live is a livestreaming platform for Islamic education. 
+ilm live alpha is now available for demo at [](ilmlive.onrender.com)!
 
 ### hackathon
 
