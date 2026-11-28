@@ -6,3 +6,9 @@ __pycache__/
 *.pyc
 .venv/
 venv/
+
+# Firebase service account key (secret!)
+*service-account*.json
+
+# macOS
+.DS_Store
