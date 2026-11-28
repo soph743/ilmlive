@@ -11,7 +11,11 @@ class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-key")
     DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
     # Path to the Firebase service account JSON (Project settings > Service accounts).
+    # Relative paths are resolved from backend/.
     FIREBASE_CREDENTIALS = os.environ.get("FIREBASE_CREDENTIALS")
+    # Alternative to the file: the service account JSON itself, pasted into an
+    # environment variable. Takes priority over FIREBASE_CREDENTIALS when set.
+    FIREBASE_CREDENTIALS_JSON = os.environ.get("FIREBASE_CREDENTIALS_JSON")
     # Web API key (Project settings > General), used to verify passwords on login.
     FIREBASE_API_KEY = os.environ.get("FIREBASE_API_KEY")
     # Comma-separated invite codes a new streamer must enter once, at sign-up.

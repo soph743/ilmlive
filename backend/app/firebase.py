@@ -4,10 +4,15 @@ Firebase stores the accounts and hashes/validates passwords. The Admin SDK
 creates users and stores each user's role as a custom claim; logging in goes
 through the Firebase Auth REST API, since the Admin SDK can't check passwords.
 """
+import json
+import os
+
 import firebase_admin
 import requests
 from firebase_admin import auth, credentials
 from flask import current_app
+
+from .config import BASE_DIR
 
 ROLES = ("viewer", "streamer")
 
@@ -33,12 +38,39 @@ class AuthError(Exception):
 def init_app(app):
     if firebase_admin._apps:
         return
-    cred_path = app.config["FIREBASE_CREDENTIALS"]
-    if not cred_path or not app.config["FIREBASE_API_KEY"]:
+    if not app.config["FIREBASE_API_KEY"]:
+        raise RuntimeError("Firebase is not configured: set FIREBASE_API_KEY (see README > Firebase setup).")
+    firebase_admin.initialize_app(_load_credentials(app.config))
+
+
+def _load_credentials(config):
+    """Service account credentials, from FIREBASE_CREDENTIALS_JSON or the file at FIREBASE_CREDENTIALS."""
+    raw = config.get("FIREBASE_CREDENTIALS_JSON")
+    if raw:
+        try:
+            return credentials.Certificate(json.loads(raw))
+        except ValueError as e:
+            raise RuntimeError(f"FIREBASE_CREDENTIALS_JSON is not a valid service account JSON: {e}")
+
+    path = config["FIREBASE_CREDENTIALS"]
+    if not path:
         raise RuntimeError(
-            "Firebase is not configured. Set FIREBASE_CREDENTIALS and FIREBASE_API_KEY in backend/.env."
+            "Firebase is not configured: set FIREBASE_CREDENTIALS (path to the service account file) "
+            "or FIREBASE_CREDENTIALS_JSON (its contents). See README > Firebase setup."
         )
-    firebase_admin.initialize_app(credentials.Certificate(cred_path))
+    if not os.path.isabs(path):
+        path = os.path.join(BASE_DIR, path)
+    if not os.path.isfile(path):
+        # Name the files that *are* there (names only), since a misnamed
+        # Render Secret File is the usual cause.
+        folder = os.path.dirname(path)
+        if os.path.isdir(folder):
+            found = ", ".join(sorted(f for f in os.listdir(folder) if f.endswith(".json"))) or "none"
+            hint = f"JSON files in {folder}: {found}."
+        else:
+            hint = f"{folder} does not exist (on Render: no Secret Files have been added to this service)."
+        raise RuntimeError(f"Firebase service account file not found at {path}. {hint}")
+    return credentials.Certificate(path)
 
 
 def normalize_email(email):
