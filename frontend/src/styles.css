@@ -335,6 +335,10 @@ h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.03em; l
 .chat__empty small { font-size: 0.66rem; color: #8b948c; }
 .chat__empty-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--soft); color: #6d845b; }
 .chat__compose { padding: 1rem; border-top: 1px solid #e3e5dc; }
+.chat__recipient { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 0.66rem; font-weight: 700; color: #6f5d75; }
+.chat__recipient select { flex: 1; min-width: 0; height: 2.2rem; padding: 0 0.6rem; border: 1px solid #dfe1d6; border-radius: 10px; background: #fff; font: inherit; font-weight: 400; color: var(--ink); }
+.msg__reply { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: 0.4rem; font-size: 0.6rem; font-weight: 700; color: #65506c; }
+.msg__reply:hover { text-decoration: underline; }
 .chat__private-note { margin-bottom: 0.6rem; padding: 0.5rem 0.65rem; border-radius: 8px; background: #eee8f2; font-size: 0.62rem; line-height: 1.5; color: #6f5d75; }
 .chat__row { display: flex; align-items: flex-end; gap: 0.5rem; }
 .chat__row textarea { flex: 1; min-width: 0; padding: 0.7rem; resize: none; font-size: 0.74rem; line-height: 1.5; }

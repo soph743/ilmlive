@@ -5,78 +5,26 @@
 // screen-share toggle. Viewers' tokens can't publish (see services/live.js),
 // so hiding the buttons isn't the only thing stopping them.
 //
-// Leaving the page disconnects, which also ends a streamer's broadcast.
-import { useEffect, useReducer, useRef, useState } from 'react'
-import { Room, RoomEvent, Track } from 'livekit-client'
-import { getLiveToken } from '../services/live.js'
+// The room connection itself lives in hooks/useLiveRoom.js (shared with the
+// chat); leaving the page disconnects, which also ends a streamer's broadcast.
+import { useEffect, useRef, useState } from 'react'
+import { Track } from 'livekit-client'
+import { findBroadcaster } from '../hooks/useLiveRoom.js'
 import { Icon } from './Icons.jsx'
-
-// Any of these changing can change what we show, so we just re-render.
-const REFRESH_EVENTS = [
-  RoomEvent.ConnectionStateChanged,
-  RoomEvent.ParticipantConnected,
-  RoomEvent.ParticipantDisconnected,
-  RoomEvent.TrackSubscribed,
-  RoomEvent.TrackUnsubscribed,
-  RoomEvent.TrackMuted,
-  RoomEvent.TrackUnmuted,
-  RoomEvent.TrackPublished,
-  RoomEvent.TrackUnpublished,
-  RoomEvent.LocalTrackPublished,
-  RoomEvent.LocalTrackUnpublished,
-  RoomEvent.AudioPlaybackStatusChanged,
-]
-
-/** The participant currently sharing video: ourselves first, then anyone else. */
-function findBroadcaster(room) {
-  const isSharing = (participant) =>
-    [Track.Source.Camera, Track.Source.ScreenShare].some(
-      (source) => participant.getTrackPublication(source)?.track,
-    )
-  if (isSharing(room.localParticipant)) return room.localParticipant
-  return [...room.remoteParticipants.values()].find(isSharing) ?? null
-}
 
 function trackOf(participant, source) {
   const publication = participant?.getTrackPublication(source)
   return publication?.track && !publication.isMuted ? publication.track : null
 }
 
-export function LivePlayer({ slug, canStream, badge }) {
-  const [room, setRoom] = useState(null)
-  const [error, setError] = useState('')
+export function LivePlayer({ live, canStream, badge }) {
+  const { room, connected, refresh } = live
+  const [actionError, setActionError] = useState('')
   const [busy, setBusy] = useState(false)
   const [endedBy, setEndedBy] = useState(null)
   const lastBroadcasterName = useRef(null)
-  const [, refresh] = useReducer((n) => n + 1, 0)
+  const error = actionError || live.error
 
-  // Join the circle's room for as long as the page is open.
-  useEffect(() => {
-    const next = new Room({ adaptiveStream: true, dynacast: true })
-    let cancelled = false
-    REFRESH_EVENTS.forEach((event) => next.on(event, refresh))
-    next.on(RoomEvent.Disconnected, () => {
-      if (!cancelled) setError('You were disconnected from the live room. Refresh to rejoin.')
-    })
-
-    getLiveToken(slug)
-      .then(({ token, url }) => {
-        if (cancelled) return
-        setRoom(next)
-        return next.connect(url, token)
-      })
-      .catch((err) => {
-        if (!cancelled) setError(err.message || 'Could not join the live room.')
-      })
-
-    return () => {
-      cancelled = true
-      next.removeAllListeners()
-      next.disconnect()
-    }
-  }, [slug])
-
-  const connected = room?.state === 'connected'
   const broadcaster = connected ? findBroadcaster(room) : null
   const isMine = Boolean(broadcaster && room && broadcaster === room.localParticipant)
   const someoneElseLive = Boolean(broadcaster && !isMine)
@@ -106,11 +54,11 @@ export function LivePlayer({ slug, canStream, badge }) {
 
   const run = async (action) => {
     setBusy(true)
-    setError('')
+    setActionError('')
     try {
       await action(room.localParticipant)
     } catch (err) {
-      setError(
+      setActionError(
         err?.name === 'NotAllowedError'
           ? 'Your browser blocked the camera, microphone or screen. Allow access and try again.'
           : err?.message || 'Something went wrong with the stream.',

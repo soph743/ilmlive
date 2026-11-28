@@ -2,8 +2,13 @@
 
 Video itself goes browser <-> LiveKit over WebRTC; Flask only decides who may
 do what. Each circle is one LiveKit room. Streamers get a token that can
-publish camera, mic and screen share; everyone else gets a subscribe-only token,
-so LiveKit itself refuses to let a viewer broadcast.
+publish camera, mic and screen share; everyone else gets a token that can't
+publish media, so LiveKit itself refuses to let a viewer broadcast.
+
+Everyone may publish *data*: that's how live chat travels (see
+frontend/src/services/chat.js). Each participant's role is stamped into the
+token as the "role" attribute, and participants can't change their own
+attributes, so other clients can trust it.
 """
 import re
 from datetime import timedelta
@@ -37,12 +42,14 @@ def token(user, slug):
         can_subscribe=True,
         can_publish=is_streamer,
         can_publish_sources=STREAMER_SOURCES if is_streamer else None,
-        can_publish_data=False,
+        can_publish_data=True,
+        can_update_own_metadata=False,
     )
     jwt = (
         livekit.AccessToken(config["LIVEKIT_API_KEY"], config["LIVEKIT_API_SECRET"])
         .with_identity(user["uid"])
         .with_name(user["name"] or "Guest")
+        .with_attributes({"role": "streamer" if is_streamer else "viewer"})
         .with_ttl(TOKEN_TTL)
         .with_grants(grants)
         .to_jwt()
