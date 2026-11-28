@@ -3,16 +3,17 @@ import { Icon } from '../components/Icons.jsx'
 import { StreamCard } from '../components/StreamCard.jsx'
 import { useUser } from '../hooks/useAuth.jsx'
 import { useNow } from '../hooks/useNow.js'
+import { useStreams } from '../hooks/useStreams.js'
 import { buildHomeFeed } from '../lib/feed.js'
 import { Link } from '../router.jsx'
-import { listStreams } from '../services/streams.js'
 
 export function HomePage() {
   const user = useUser()
   const now = useNow(30_000)
+  const streams = useStreams()
   const { live, followed, recommended } = useMemo(
-    () => buildHomeFeed(listStreams(), user, now),
-    [user, now],
+    () => buildHomeFeed(streams, user, now),
+    [streams, user, now],
   )
   const firstName = user.name.split(' ')[0]
   const featured = live[0]
@@ -39,7 +40,9 @@ export function HomePage() {
               <span className="pill__dot" /> Happening now
             </span>
             <h2 className="hero__title">{featured.title}</h2>
-            <p className="hero__text">{featured.summary}</p>
+            <p className="hero__text">
+              {featured.summary || `${featured.categoryLabel} with ${featured.hostName}`}
+            </p>
             <div className="hero__actions">
               <Link to={`/live/${featured.slug}`} className="btn btn--gold btn--lg">
                 <Icon name="play" filled className="icon icon--sm" /> Join the live room
@@ -50,6 +53,27 @@ export function HomePage() {
             </div>
           </div>
         </section>
+      )}
+
+      {live.length > 0 && (
+        <>
+          <SectionHeading
+            title={
+              <>
+                <span className="live-dot" />
+                Live now
+              </>
+            }
+            subtitle="Circles happening right now. Join anytime."
+            to="/discover"
+            linkLabel="Discover more"
+          />
+          <div className="grid">
+            {live.map((stream) => (
+              <StreamCard key={stream.id} stream={stream} />
+            ))}
+          </div>
+        </>
       )}
 
       <SectionHeading

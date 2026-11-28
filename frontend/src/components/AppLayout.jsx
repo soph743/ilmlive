@@ -8,6 +8,7 @@ import { Icon } from './Icons.jsx'
 const NAV = [
   { to: '/home', label: 'Home', icon: 'home' },
   { to: '/discover', label: 'Discover', icon: 'compass' },
+  { to: '/go-live', label: 'Go live', icon: 'live', streamerOnly: true },
   { to: '/account', label: 'My account', icon: 'user' },
 ]
 
@@ -28,7 +29,7 @@ export function AppLayout({ path, children }) {
       <aside className="sidebar">
         <Brand light />
         <nav className="sidebar__nav" aria-label="Main">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !item.streamerOnly || user.role === 'streamer').map((item) => (
             <Link
               key={item.to}
               to={item.to}

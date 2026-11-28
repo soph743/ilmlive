@@ -48,3 +48,9 @@ test('describe adds bucket and whenLabel without changing the original', () => {
   assert.equal(result.whenLabel, 'Starts in 12 min')
   assert.equal('bucket' in original, false)
 })
+test('bucketFor: a "Go live" stream stays live past its duration until it is ended', () => {
+  const started = { ...stream(-500, 60), endedAt: null }
+  assert.equal(bucketFor(started, NOW), 'live')
+  assert.equal(whenLabel(started, NOW), 'Live now')
+  assert.equal(bucketFor({ ...started, endedAt: NOW - MIN }, NOW), 'past')
+})

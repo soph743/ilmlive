@@ -37,7 +37,7 @@ export function StreamCard({ stream }) {
         <Link to={`/live/${stream.slug}`} className="card__title">
           {stream.title}
         </Link>
-        <p className="card__summary">{stream.summary}</p>
+        {stream.summary && <p className="card__summary">{stream.summary}</p>}
         <div className="tags">
           {stream.tags.slice(0, 3).map((tag) => (
             <span key={tag} className="tag">

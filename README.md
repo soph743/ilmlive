@@ -46,7 +46,13 @@ Open http://localhost:5173. If you change Flask's `PORT`, update the proxy in `f
 - Signing in never needs a code.
 - Passwords must be at least 8 characters (checked in the frontend and enforced by Flask). Firebase stores and verifies them.
 
-Teachers, circles, chat, notes, and profile extras (bio, interests, follows…) are still demo data in the browser. See `frontend/README.md` for what's left to connect.
+Teachers, circles, chat, notes, and profile extras (bio, interests, follows…) are still demo data in the browser.
+
+### go live (streamers)
+
+Streamer accounts get a **Go live** tab in the sidebar. They pick a title (blank = `MM-DD-YYYY HH:MM`), a required topic, up to three tags, and a required approximate duration, then land on the new stream's page to press **Start stream**. The stream shows as **Live now** on Home and Discover (alongside the demo circles) until the host presses **Finish & go offline**; the duration is only shown on the card and never ends the stream.
+
+Created streams are stored by Flask (`/api/streams`) in a JSON file, `backend/data/streams.json` by default (set `STREAMS_FILE` to change it). On Render's free tier that disk is temporary, so created streams are cleared on each deploy/restart. See `frontend/README.md` for what's left to connect.
 
 ### firebase setup
 
