@@ -85,7 +85,11 @@ no CORS setup. The config lives in `render.yaml`.
 
 1. Push the branch to GitHub. `render.yaml` deploys the `ilmlive-alpha` branch; change `branch:` to deploy another.
 2. In the [Render dashboard](https://dashboard.render.com): **New > Blueprint**, pick the repo. Render reads `render.yaml` and asks for the secret values: `FIREBASE_API_KEY`, `STREAMER_INVITE_CODES`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. `SECRET_KEY` is generated automatically.
-3. Open the new **ilmlive** service > **Environment > Secret Files** and add a file named `firebase-service-account.json` containing the service account JSON. Render mounts it at `/etc/secrets/firebase-service-account.json`, which is what `FIREBASE_CREDENTIALS` points to. Redeploy if the first deploy failed without it.
+3. Give the service the Firebase service account, in one of two ways:
+   - **Secret File (default):** open the **ilmlive** service > **Environment > Secret Files** and add a file named exactly `firebase-service-account.json` (singular "service"; the name must match) containing the service account JSON. Render mounts it at `/etc/secrets/firebase-service-account.json`, which is what `FIREBASE_CREDENTIALS` points to. Add it to the service itself, not only to an environment group that isn't linked to the service.
+   - **Environment variable:** add `FIREBASE_CREDENTIALS_JSON` and paste the whole JSON file as its value. This takes priority over `FIREBASE_CREDENTIALS`.
+
+   Then use **Manual Deploy > Deploy latest commit**: changing secrets doesn't fix a deploy that already failed. If the file still isn't found, the deploy log says which path it looked for and which JSON files are actually in that folder.
 4. In the Firebase console: **Authentication > Settings > Authorized domains**, add `<your-service>.onrender.com`.
 
 Notes:

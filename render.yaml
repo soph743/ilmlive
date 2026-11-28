@@ -20,8 +20,9 @@ services:
         value: production
       - key: SECRET_KEY
         generateValue: true
-      # Upload the service account JSON as a Secret File named
+      # Upload the service account JSON as a Secret File named exactly
       # firebase-service-account.json (Render mounts it under /etc/secrets).
+      # Or instead set FIREBASE_CREDENTIALS_JSON to the JSON itself.
       - key: FIREBASE_CREDENTIALS
         value: /etc/secrets/firebase-service-account.json
       # Values below are asked for when the Blueprint is first created.
