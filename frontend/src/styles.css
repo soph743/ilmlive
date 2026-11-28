@@ -306,6 +306,15 @@ h1, h2 { font-family: var(--serif); font-weight: 600; letter-spacing: -0.03em; l
 .room__media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .room__media-corner { position: absolute; right: 1rem; bottom: 1rem; width: 22%; aspect-ratio: 16 / 9; object-fit: cover; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 12px; background: #000; }
 .is-mirrored { transform: scaleX(-1); }
+.room__video-badges { display: flex; gap: 0.5rem; }
+.room__media-bar { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; gap: 0.6rem; padding: 0.45rem; border-radius: 999px; background: rgba(8, 22, 17, 0.72); border: 1px solid rgba(255, 255, 255, 0.12); backdrop-filter: blur(6px); z-index: 2; }
+.room__media-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; transition: background 0.15s; }
+.room__media-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); }
+.room__media-btn.is-off { background: #842d40; }
+.room__media-btn.is-off:hover:not(:disabled) { background: #9b3a4f; }
+.room__media-btn.is-active { background: var(--gold); color: var(--ink); }
+.room__media-btn:disabled { opacity: 0.6; cursor: default; }
+.room__media-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .room__unmute { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); }
 .room__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
 .room__controls-note { font-size: 0.7rem; color: rgba(255, 255, 255, 0.6); }
