@@ -1,8 +1,8 @@
 // The live video block on a circle's page (LiveKit over WebRTC).
 //
 // Everyone who opens the page joins the circle's LiveKit room and watches
-// whoever is broadcasting. Streamer accounts also get Start / End stream and a
-// screen-share toggle. Viewers' tokens can't publish (see services/live.js),
+// whoever is broadcasting. Streamer accounts also get Start / End stream, plus
+// mic / camera / screen-share toggles along the bottom of the video box. Viewers' tokens can't publish (see services/live.js),
 // so hiding the buttons isn't the only thing stopping them.
 //
 // The room connection itself lives in hooks/useLiveRoom.js (shared with the
@@ -12,6 +12,11 @@ import { Track } from 'livekit-client'
 import { findBroadcaster } from '../hooks/useLiveRoom.js'
 import { Icon } from './Icons.jsx'
 
+function isMuted(participant, source) {
+  const publication = participant?.getTrackPublication(source)
+  return Boolean(publication?.track && publication.isMuted)
+}
+
 function trackOf(participant, source) {
   const publication = participant?.getTrackPublication(source)
   return publication?.track && !publication.isMuted ? publication.track : null
@@ -20,8 +25,13 @@ function trackOf(participant, source) {
 export function LivePlayer({ live, canStream, badge }) {
   const { room, connected, refresh } = live
   const [actionError, setActionError] = useState('')
-  const [busy, setBusy] = useState(false)
+  // Which action is in flight ('start', 'end', 'mic', ...), so only that button shows progress.
+  const [pending, setPending] = useState(null)
+  const busy = pending !== null
   const [endedBy, setEndedBy] = useState(null)
+  // What the streamer wants shared when they press Start stream.
+  const [wantMic, setWantMic] = useState(true)
+  const [wantCamera, setWantCamera] = useState(true)
   const lastBroadcasterName = useRef(null)
   const error = actionError || live.error
 
@@ -51,9 +61,15 @@ export function LivePlayer({ live, canStream, badge }) {
         .map((source) => trackOf(broadcaster, source))
         .filter(Boolean)
   const sharingScreen = isMine && Boolean(room.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track)
+  // While live, the real track state is the source of truth; before that, the
+  // streamer's choice for when they start.
+  const micOn = isMine ? Boolean(trackOf(room.localParticipant, Track.Source.Microphone)) : wantMic
+  const cameraOn = isMine ? Boolean(trackOf(room.localParticipant, Track.Source.Camera)) : wantCamera
+  const broadcasterMicMuted = Boolean(broadcaster) && !isMine &&
+    (isMuted(broadcaster, Track.Source.Microphone) || !broadcaster.getTrackPublication(Track.Source.Microphone))
 
-  const run = async (action) => {
-    setBusy(true)
+  const run = async (name, action) => {
+    setPending(name)
     setActionError('')
     try {
       await action(room.localParticipant)
@@ -64,22 +80,39 @@ export function LivePlayer({ live, canStream, badge }) {
           : err?.message || 'Something went wrong with the stream.',
       )
     } finally {
-      setBusy(false)
+      setPending(null)
       refresh()
     }
   }
 
+  // Both tracks are always published (so we count as the broadcaster and can
+  // flip them later); the ones the streamer switched off are muted right away.
+  // Muting the camera also releases the device, so its light goes off.
   const startStream = () =>
-    run(async (me) => {
+    run('start', async (me) => {
       await me.setCameraEnabled(true)
       await me.setMicrophoneEnabled(true)
+      if (!wantCamera) await me.setCameraEnabled(false)
+      if (!wantMic) await me.setMicrophoneEnabled(false)
     })
+
+  const toggleMic = () => {
+    if (!isMine) return setWantMic((on) => !on)
+    setWantMic(!micOn)
+    run('mic', (me) => me.setMicrophoneEnabled(!micOn))
+  }
+
+  const toggleCamera = () => {
+    if (!isMine) return setWantCamera((on) => !on)
+    setWantCamera(!cameraOn)
+    run('camera', (me) => me.setCameraEnabled(!cameraOn))
+  }
 
   // Unpublish (and stop) every local track. setCameraEnabled(false) /
   // setMicrophoneEnabled(false) only *mute*: the tracks stay published, so
   // viewers (and we) would still see an "audio only" broadcaster.
   const endStream = () =>
-    run(async (me) => {
+    run('end', async (me) => {
       const tracks = [...me.trackPublications.values()]
         .map((publication) => publication.track)
         .filter(Boolean)
@@ -87,7 +120,7 @@ export function LivePlayer({ live, canStream, badge }) {
     })
 
   const toggleScreen = () =>
-    run((me) => me.setScreenShareEnabled(!sharingScreen, { audio: true }))
+    run('screen', (me) => me.setScreenShareEnabled(!sharingScreen, { audio: true }))
 
   const viewers = connected ? room.remoteParticipants.size + 1 : null
 
@@ -95,8 +128,12 @@ export function LivePlayer({ live, canStream, badge }) {
   if (error && !connected) message = error
   else if (connected && !broadcaster && endedBy) message = `${endedBy} has ended the stream.`
   else if (connected && !broadcaster)
-    message = canStream ? 'You’re not live yet. Press Start stream when you’re ready.' : 'Waiting for the teacher to go live…'
-  else if (broadcaster && !mainVideo) message = `${broadcaster.name || 'The teacher'} is live (audio only)`
+    message = canStream ? 'You’re not live yet. Pick your mic and camera below, then press Start stream.' : 'Waiting for the teacher to go live…'
+  else if (isMine && !mainVideo) message = micOn ? 'Your camera is off. Viewers can only hear you.' : 'Your camera and mic are off.'
+  else if (broadcaster && !mainVideo)
+    message = broadcasterMicMuted
+      ? `${broadcaster.name || 'The teacher'} is live (camera and mic off)`
+      : `${broadcaster.name || 'The teacher'} is live (camera off)`
 
   return (
     <>
@@ -123,12 +160,48 @@ export function LivePlayer({ live, canStream, badge }) {
           <span className={`badge ${broadcaster ? 'badge--live' : 'badge--ghost'}`}>
             {broadcaster ? '● Live' : badge}
           </span>
-          {viewers !== null && (
-            <span className="badge badge--ghost">
-              <Icon name="users" className="icon icon--xs" /> {viewers} present
-            </span>
-          )}
+          <span className="room__video-badges">
+            {broadcasterMicMuted && (
+              <span className="badge badge--ghost">
+                <Icon name="mic-off" className="icon icon--xs" /> Muted
+              </span>
+            )}
+            {viewers !== null && (
+              <span className="badge badge--ghost">
+                <Icon name="users" className="icon icon--xs" /> {viewers} present
+              </span>
+            )}
+          </span>
         </div>
+
+        {canStream && connected && !someoneElseLive && (
+          <div className="room__media-bar" role="toolbar" aria-label="Your microphone and camera">
+            <MediaToggle
+              on={micOn}
+              onClick={toggleMic}
+              disabled={busy}
+              icon="mic"
+              label={micOn ? 'Mute microphone' : 'Unmute microphone'}
+            />
+            <MediaToggle
+              on={cameraOn}
+              onClick={toggleCamera}
+              disabled={busy}
+              icon="camera"
+              label={cameraOn ? 'Turn camera off' : 'Turn camera on'}
+            />
+            {isMine && (
+              <MediaToggle
+                on
+                active={sharingScreen}
+                onClick={toggleScreen}
+                disabled={busy}
+                icon="screen"
+                label={sharingScreen ? 'Stop sharing screen' : 'Share screen'}
+              />
+            )}
+          </div>
+        )}
 
         {connected && room.canPlaybackAudio === false && audioTracks.length > 0 && (
           <button type="button" className="btn btn--gold room__unmute" onClick={() => room.startAudio()}>
@@ -141,11 +214,8 @@ export function LivePlayer({ live, canStream, badge }) {
         <div className="room__controls">
           {isMine ? (
             <>
-              <button type="button" className="btn btn--outline" onClick={toggleScreen} disabled={busy}>
-                {sharingScreen ? 'Stop sharing screen' : 'Share screen'}
-              </button>
               <button type="button" className="btn btn--live" onClick={endStream} disabled={busy}>
-                {busy ? 'Ending…' : 'End stream'}
+                {pending === 'end' ? 'Ending…' : 'End stream'}
               </button>
             </>
           ) : (
@@ -155,7 +225,7 @@ export function LivePlayer({ live, canStream, badge }) {
               onClick={startStream}
               disabled={!connected || busy || someoneElseLive}
             >
-              {busy ? 'Starting…' : 'Start stream'}
+              {pending === 'start' ? 'Starting…' : 'Start stream'}
             </button>
           )}
           <span className="room__controls-note">
@@ -169,6 +239,22 @@ export function LivePlayer({ live, canStream, badge }) {
       )}
       {error && connected && <p className="room__error">{error}</p>}
     </>
+  )
+}
+
+function MediaToggle({ on, active = false, onClick, disabled, icon, label }) {
+  return (
+    <button
+      type="button"
+      className={`room__media-btn${on ? '' : ' is-off'}${active ? ' is-active' : ''}`}
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={icon === 'screen' ? active : on}
+      aria-label={label}
+      title={label}
+    >
+      <Icon name={on || icon === 'screen' ? icon : `${icon}-off`} className="icon" />
+    </button>
   )
 }
 

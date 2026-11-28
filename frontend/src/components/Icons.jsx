@@ -65,6 +65,36 @@ const SHAPES = {
     </>
   ),
   bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
+  mic: (
+    <>
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+    </>
+  ),
+  'mic-off': (
+    <>
+      <path d="M15 9.5V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 10.4 5.2M18.4 12.5a6.5 6.5 0 0 0 .1-1.5M12 17.5V21M8.5 21h7M3 3l18 18" />
+    </>
+  ),
+  camera: (
+    <>
+      <rect x="2.5" y="6" width="13" height="12" rx="2" />
+      <path d="m15.5 10.5 6-3.5v10l-6-3.5" />
+    </>
+  ),
+  'camera-off': (
+    <>
+      <path d="M8 6h5.5a2 2 0 0 1 2 2v5.5m0 2.5a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2V8a2 2 0 0 1 1.5-1.9" />
+      <path d="m15.5 10.5 6-3.5v10l-3.2-1.9M3 3l18 18" />
+    </>
+  ),
+  screen: (
+    <>
+      <rect x="2.5" y="4" width="19" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
 }
 
 export function Icon({ name, filled = false, className = 'icon', ...props }) {
